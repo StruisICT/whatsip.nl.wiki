@@ -11,7 +11,7 @@ Everything you need to run your own copy of whatsip.nl on Cloudflare Pages. Tota
 
 ## 1. Fork and personalize
 
-Fork [Struis112/whatsip.nl](https://github.com/Struis112/whatsip.nl), then change the site identity:
+Fork [StruisICT/whatsip.nl](https://github.com/StruisICT/whatsip.nl), then change the site identity:
 
 - `scripts/build.mjs` — set `ORIGIN` to your domain (used for canonical URLs, hreflang, sitemap, and Schema.org markup).
 - `src/strings.json` — all user-facing copy for both languages lives here; adjust branding text.

@@ -25,7 +25,7 @@ This wiki explains how everything works and how to host your own copy.
 ## Local development
 
 ```bash
-git clone https://github.com/Struis112/whatsip.nl.git
+git clone https://github.com/StruisICT/whatsip.nl.git
 cd whatsip.nl
 npm install
 npm run dev        # build + wrangler pages dev (local edge runtime on localhost)
