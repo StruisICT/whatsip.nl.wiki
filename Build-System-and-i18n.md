@@ -20,26 +20,26 @@ functions/            Cloudflare Pages Functions (TypeScript, not touched by the
 
 ## What the build does
 
-For each entry in the `PAGES` array in `build.mjs` × each language:
+For each entry in the `PAGES` array in `build.mjs` (one flat page each — **no per-language loop**):
 
-1. Wraps the page fragment in the shared shell: `<head>` (title, meta description, canonical, `hreflang` alternates, OpenGraph/Twitter cards, Schema.org JSON-LD, theme bootstrap), nav bar, footer.
-2. Replaces `{{t:key}}` placeholders with the language's string from `strings.json`, and `{{base}}` with `/en/` or `/nl/`.
+1. Wraps the page fragment in the shared shell: `<head>` (title, meta description, self-referential canonical, OpenGraph/Twitter cards, Schema.org JSON-LD, theme bootstrap), nav bar, footer. The text is baked in the default language (`BAKE = "en"`); `<html>` carries `data-i18n-title`/`data-i18n-desc` so the client can swap `<title>`/meta on toggle.
+2. Replaces `{{base}}` with `/`, and each `{{t:key}}` with `<span data-i18n="key">…</span>` (baked English text) so the client can swap it in place. Nav/footer labels get `data-i18n` spans; the theme/lang buttons get `data-i18n-aria`.
 3. Inlines the page's `.js` file at the end of `<body>`.
-4. Writes `dist/en/<page>.html` and `dist/nl/<page>.html`.
+4. Writes flat `dist/<page>.html` (e.g. `dist/ipv6.html`).
 
 It also emits:
 
-- `i18n.en.js` / `i18n.nl.js` — per-language runtime bundles exposing `window.t(key)` for client scripts (a page only downloads its own language, ~half the payload).
-- `sitemap.xml` — all pages × languages with `hreflang` and `lastmod`.
+- `i18n.js` — one bundle with the **full NL/EN dictionary**, `window.t(key)` for client scripts, and the in-place language swap: on load it picks a language (`localStorage.lang` → `navigator.language`) and, on `#lang` click, rewrites every `[data-i18n]`/`[data-i18n-aria]` element plus `<html lang>`, `<title>` and the meta description — no reload.
+- `sitemap.xml` — one flat URL per page with `lastmod` (no hreflang alternates).
 - Copies of everything in `src/static/`.
 
 Asset URLs get a `?v=<build timestamp>` query so they can be cached immutable for a year while every deploy busts the cache.
 
 The `PAGES` array is also the **nav order**: entries with a `nav` key appear as tabs, in array order.
 
-## Localized URLs
+## URLs & language (flat, client-side — Sept 2026)
 
-Each language gets real, indexable URLs (`/en/browser`, `/nl/browser`) rather than client-side language swapping — that's what lets Google rank both languages. The root `/` is a cookieless edge function that 302s on `Accept-Language`. The language toggle in the top bar links to the sibling URL of the current page. Design notes: `docs/localized-urls.md` in the repo.
+Every page has **one flat URL** (`/`, `/browser`, `/ipv6`, …) and is served directly — there is no `Accept-Language` router and no per-visit redirect. Language is switched **client-side**: English is baked into the HTML and the `#lang` toggle swaps the whole page to Dutch in place (persisted to `localStorage`, auto-detected from `navigator.language`). Trade-off: Google indexes the baked language (EN) per URL. Legacy `/en/*` and `/nl/*` URLs 301 to their flat path via `src/static/_redirects`. The previous `/en//nl/` design is recorded (superseded) in `docs/localized-urls.md`.
 
 ## Adding a page
 
@@ -50,9 +50,9 @@ Each language gets real, indexable URLs (`/en/browser`, `/nl/browser`) rather th
 
 ## Adding a language
 
-1. Add a top-level language object to `strings.json` with every key translated.
-2. Add the language code to the `LANGS` handling in `scripts/build.mjs` and to the router in `functions/index.ts`.
-3. The build emits the new `/xx/` tree, `i18n.xx.js`, and sitemap entries automatically from there.
+1. Add a top-level language object to `strings.json` with every key translated (the parity check requires all languages share the same keys).
+2. Add the language code to `LANGS` in `scripts/build.mjs` (and, if it should be the indexed one, set `BAKE`). The full dictionary ships in `i18n.js`, so the new language is available via the toggle immediately.
+3. Extend the `#lang` toggle in `clientI18n()` if you want to cycle through more than two languages (today it flips EN↔NL).
 
 ## Performance rules baked into the design
 

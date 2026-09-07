@@ -4,8 +4,8 @@ The whole site is designed around one idea: **answer at Cloudflare's edge, never
 
 ```
 visitor ──https──> Cloudflare edge
-                     ├─ /             Accept-Language 302 → /en/ or /nl/   (edge function)
-                     ├─ /en/* /nl/*   static HTML from the CDN (instant)
+                     ├─ /             home page, static HTML from the CDN (instant, no redirect)
+                     ├─ /ipv6 /browser /headers ...   static HTML from the CDN (instant)
                      ├─ /ip           plain-text IP, curl-friendly          (edge function)
                      ├─ /api/info     JSON: ip, ASN, geo, rDNS, TLS, ...    (edge function)
                      └─ /api/headers  JSON echo of request headers          (edge function)
@@ -13,9 +13,9 @@ visitor ──https──> Cloudflare edge
 
 ## The static site
 
-- 22 pre-rendered HTML pages (11 × EN/NL) live in `dist/`, generated at deploy time by `scripts/build.mjs` (see [[Build-System-and-i18n]]).
-- Each page is self-contained: critical layout in a shared `style.css`, page logic in a small inline script, translations in a per-language bundle (`i18n.en.js` / `i18n.nl.js`).
-- The root `/` holds no content — a cookieless edge function reads `Accept-Language` and 302s to `/en/` or `/nl/`, so both languages have real, indexable URLs.
+- 11 pre-rendered HTML pages live in `dist/` at **flat paths** (`/`, `/ipv6`, `/browser`, …), generated at deploy time by `scripts/build.mjs` (see [[Build-System-and-i18n]]).
+- Each page is self-contained: critical layout in a shared `style.css`, page logic in a small inline script, and translations in a single client bundle `i18n.js`.
+- **No language router and no redirects** (Sept 2026). Text is baked in English; a `#lang` toggle swaps the whole page to Dutch in place (client-side, persisted to `localStorage`, auto-detected from `navigator.language`). Google indexes the baked language per URL. Legacy `/en/*` and `/nl/*` URLs 301 to their flat path.
 
 ## The edge functions (`functions/`)
 
@@ -23,7 +23,6 @@ Cloudflare Pages Functions, written in TypeScript, typechecked in CI:
 
 | File | Route | What it does |
 |---|---|---|
-| `functions/index.ts` | `/` | `Accept-Language` → 302 to `/en/` or `/nl/` |
 | `functions/ip.ts` | `/ip` | Returns `CF-Connecting-IP` as plain text with CORS `*` |
 | `functions/api/info.ts` | `/api/info` | JSON with IP, ASN/org, geo, timezone, TLS/HTTP protocol from Cloudflare's `request.cf` object, plus reverse DNS looked up via DNS-over-HTTPS |
 | `functions/api/headers.ts` | `/api/headers` | Echoes request headers as JSON (cookies redacted) |
@@ -41,7 +40,7 @@ The connection-details grid (ISP, location, reverse DNS, …) is pre-rendered in
 ## Caching & headers (`src/static/_headers`)
 
 - **HTML:** `max-age=0, must-revalidate` — always fresh after a deploy.
-- **Versioned assets** (`style.css`, `app.js`, `i18n.*.js`): requested with `?v=<build timestamp>`, cached `max-age=31536000, immutable` — deploys bust the URL, so repeat visits are free.
+- **Versioned assets** (`style.css`, `app.js`, `i18n.js`): requested with `?v=<build timestamp>`, cached `max-age=31536000, immutable` — deploys bust the URL, so repeat visits are free.
 - **Security:** self-only CSP (no third-party scripts/frames/connections), HSTS with preload, `X-Frame-Options: DENY`, restrictive `Permissions-Policy`.
 
 ## Offline support (`src/static/sw.js`)

@@ -10,7 +10,7 @@ This wiki explains how everything works and how to host your own copy.
 |---|---|
 | [[Architecture]] | How a request flows through Cloudflare Pages, the edge functions, and the static site |
 | [[Self-Hosting]] | Step-by-step guide to running your own instance on Cloudflare Pages |
-| [[Build-System-and-i18n]] | The zero-dependency build script, the EN/NL localized URLs, and how to add pages or languages |
+| [[Build-System-and-i18n]] | The zero-dependency build script, the flat URLs + client-side EN/NL switching, and how to add pages or languages |
 | [[API]] | The public endpoints: `/ip`, `/api/info`, `/api/headers` |
 | [[Testing-and-CI]] | The test suite and GitHub Actions workflows |
 
@@ -18,7 +18,7 @@ This wiki explains how everything works and how to host your own copy.
 
 - **Stack:** hand-written HTML/CSS/JS + a ~200-line Node build script. No framework, no runtime dependencies.
 - **Hosting:** Cloudflare Pages (static CDN) + Pages Functions (edge TypeScript) — free tier covers millions of views.
-- **Pages:** 22 total — 11 pages × 2 languages (EN/NL) with proper `hreflang`, sitemap, and per-language URLs.
+- **Pages:** 11 total — one flat URL each (`/`, `/ipv6`, `/browser`, …), no redirects; language is switched client-side (EN/NL toggle), sitemap + self-referential canonicals.
 - **Tools:** My IP, IPv6, Browser, Headers, WebRTC, Storage, Geolocation, Permissions — plus About, Privacy, and API docs.
 - **Privacy:** the visitor's IP is read at the edge from a request header and never stored. No cookies, no analytics, no third-party requests at all (CSP is `self`-only).
 

@@ -13,7 +13,7 @@ Everything you need to run your own copy of whatsip.nl on Cloudflare Pages. Tota
 
 Fork [StruisICT/whatsip.nl](https://github.com/StruisICT/whatsip.nl), then change the site identity:
 
-- `scripts/build.mjs` — set `ORIGIN` to your domain (used for canonical URLs, hreflang, sitemap, and Schema.org markup).
+- `scripts/build.mjs` — set `ORIGIN` to your domain (used for canonical URLs, the sitemap, and Schema.org markup); optionally change `BAKE` to pick which language is baked into the HTML / indexed.
 - `src/strings.json` — all user-facing copy for both languages lives here; adjust branding text.
 - `src/pages/ipv6.js` — replace `ipv4.whatsip.nl` / `ipv6.whatsip.nl` with your own probe hostnames (or leave them; the probe degrades gracefully if they don't resolve).
 - Footer/copyright in `scripts/build.mjs` (`footer()` function).
